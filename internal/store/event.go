@@ -330,7 +330,7 @@ func (pg *PostgresEventStore) Delete(id string) error {
 	query := `DELETE FROM events WHERE id = $1`
 
 	stmt, err := pg.db.Prepare(query)
-	
+
 	if err != nil {
 		return err
 	}

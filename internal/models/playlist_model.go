@@ -23,7 +23,7 @@ type PatchPlaylistRequest struct {
 }
 
 type PlaylistPublicStatus struct {
-	Public  bool `json:"public" validate:"boolean" example:"true"`
+	Public bool `json:"public" validate:"boolean" example:"true"`
 }
 
 type PlaylistDeleteSuccess struct {
@@ -31,13 +31,13 @@ type PlaylistDeleteSuccess struct {
 }
 
 type PlaylistResponse struct {
-	Data    Playlist  `json:"data"`
-	Message string `json:"message"`
+	Data    Playlist `json:"data"`
+	Message string   `json:"message"`
 }
 
 type PlaylistListResponse struct {
 	Data    []Playlist `json:"data"`
-	Message string  `json:"message"`
+	Message string     `json:"message"`
 }
 
 type PlaylistEventSuccess struct {

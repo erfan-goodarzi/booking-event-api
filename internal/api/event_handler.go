@@ -130,7 +130,7 @@ func (h *EventHandler) Create(c *gin.Context) {
 		Location:    payload.Location,
 		DateTime:    payload.DateTime,
 		UserId:      c.GetString("userId"),
-		Duration:    *payload.Duration,
+		Duration:    payload.Duration,
 	}
 
 	createdEvent, err := h.eventStore.Create(&event)

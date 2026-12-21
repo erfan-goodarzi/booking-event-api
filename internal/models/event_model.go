@@ -25,7 +25,7 @@ type CreateEventRequest struct {
 	Description string    `json:"description" example:"Quarterly planning meeting"`
 	Location    string    `json:"location" validate:"required" example:"Conference Room A"`
 	DateTime    time.Time `json:"dateTime" validate:"required" swaggertype:"string" format:"date-time" example:"2026-06-07T15:04:05Z"`
-	Duration    *int      `json:"duration,omitempty" validate:"omitempty" example:"60"`
+	Duration    int       `json:"duration" validate:"gte=0" example:"60"`
 }
 
 type PatchEventRequest struct {
@@ -33,7 +33,7 @@ type PatchEventRequest struct {
 	Description *string    `json:"description" validate:"omitempty" example:"Updated description"`
 	Location    *string    `json:"location" validate:"omitempty" example:"Room B"`
 	DateTime    *time.Time `json:"dateTime" validate:"omitempty" swaggertype:"string" format:"date-time" example:"2026-07-01T09:00:00Z"`
-	Duration    *int       `json:"duration,omitempty" validate:"omitempty" example:"60"`
+	Duration    *int       `json:"duration,omitempty" validate:"omitempty,gte=0" example:"60"`
 }
 
 type Host struct {
