@@ -10,21 +10,22 @@ import (
 )
 
 type Config struct {
-	App AppConfig `yaml:"app"`
-	DB  DBConfig  `yaml:"db"`
+	App       AppConfig `koanf:"app"`
+	DB        DBConfig  `koanf:"db"`
+	JWTSecret string    `koanf:"jwt_secret"`
 }
 
 type DBConfig struct {
-	Host     string `yaml:"host"`
-	Port     string `yaml:"port"`
-	User     string `yaml:"user"`
-	Password string `yaml:"password"`
-	Name     string `yaml:"name"`
+	Host     string `koanf:"host"`
+	Port     string `koanf:"port"`
+	User     string `koanf:"user"`
+	Password string `koanf:"password"`
+	Name     string `koanf:"name"`
 }
 
 type AppConfig struct {
-	Env  string `yaml:"env"`
-	Port string `yaml:"port"`
+	Env  string `koanf:"env"`
+	Port string `koanf:"port"`
 }
 
 var localConfig *Config = nil
@@ -36,12 +37,16 @@ func Load() *Config {
 
 	k := koanf.New(".")
 	if err := k.Load(file.Provider("config.yaml"), yaml.Parser()); err != nil {
-		log.Fatal(err)
+		log.Fatalf("read config.yaml (run the app from the project root): %v", err)
 	}
 
 	var config Config
 	if err := k.Unmarshal("", &config); err != nil {
-		log.Fatalln(err)
+		log.Fatalf("parse config.yaml: %v", err)
+	}
+
+	if config.JWTSecret == "" {
+		log.Fatal("jwt_secret is missing from config.yaml")
 	}
 
 	localConfig = &config

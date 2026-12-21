@@ -42,7 +42,7 @@ definitions:
   models.BookingErrConflict:
     properties:
       error:
-        example: User already registered for the ticket
+        example: TICKET_ALREADY_BOOKED
         type: string
       message:
         example: Conflict
@@ -379,6 +379,14 @@ definitions:
       message:
         type: string
     type: object
+  models.SignupResponse:
+    properties:
+      data:
+        $ref: '#/definitions/models.UserResponse'
+      message:
+        example: user registered successfully
+        type: string
+    type: object
   models.Ticket:
     properties:
       bookings:
@@ -448,6 +456,18 @@ definitions:
     required:
     - email
     - password
+    type: object
+  models.UserResponse:
+    properties:
+      email:
+        example: user@example.com
+        type: string
+      id:
+        example: u12345
+        type: string
+      username:
+        example: johndoe
+        type: string
     type: object
   models.bookingStatus:
     enum:
@@ -560,7 +580,7 @@ paths:
         "201":
           description: Created
           schema:
-            $ref: '#/definitions/models.User'
+            $ref: '#/definitions/models.SignupResponse'
         "409":
           description: Conflict
           schema:

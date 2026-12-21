@@ -11,11 +11,8 @@ const (
 	CreateTicketSuccess    = "Ticket created successfully"
 	RegisterSuccess        = "Ticket booked successfully"
 	RegisterStatusSuccess  = "Registration status updated successfully"
-	ErrAlreadyRegistered   = "User already registered for the ticket"
-	ErrSoldOut             = "Ticket sold out"
 	CreatePlaylistSuccess  = "Playlist created successfully"
 	UpdatePlaylistSuccess  = "Playlist updated successfully"
 	DeletesPlaylistSuccess = "Playlist deleted successfully"
-	ErrAlreadyPlaylist     = "Event already in the playlist"
-	PlaylistEventSuccess        = "Event added to playlist successfully"
+	PlaylistEventSuccess   = "Event added to playlist successfully"
 )

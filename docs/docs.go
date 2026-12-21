@@ -159,7 +159,7 @@ const docTemplate = `{
                     "201": {
                         "description": "Created",
                         "schema": {
-                            "$ref": "#/definitions/models.User"
+                            "$ref": "#/definitions/models.SignupResponse"
                         }
                     },
                     "409": {
@@ -1015,7 +1015,7 @@ const docTemplate = `{
             "properties": {
                 "error": {
                     "type": "string",
-                    "example": "User already registered for the ticket"
+                    "example": "TICKET_ALREADY_BOOKED"
                 },
                 "message": {
                     "type": "string",
@@ -1499,6 +1499,18 @@ const docTemplate = `{
                 }
             }
         },
+        "models.SignupResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/models.UserResponse"
+                },
+                "message": {
+                    "type": "string",
+                    "example": "user registered successfully"
+                }
+            }
+        },
         "models.Ticket": {
             "type": "object",
             "properties": {
@@ -1594,6 +1606,23 @@ const docTemplate = `{
                     "type": "string",
                     "maxLength": 20,
                     "minLength": 3,
+                    "example": "johndoe"
+                }
+            }
+        },
+        "models.UserResponse": {
+            "type": "object",
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "example": "user@example.com"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "u12345"
+                },
+                "username": {
+                    "type": "string",
                     "example": "johndoe"
                 }
             }

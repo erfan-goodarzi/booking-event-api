@@ -1,6 +1,7 @@
 package api
 
 import (
+	"errors"
 	"log"
 	"net/http"
 
@@ -57,11 +58,11 @@ func (h *BookingHandler) RegisterEvent(c *gin.Context) {
 	booking, err = h.bookingStore.Create(id, booking)
 
 	if err != nil {
-		switch err.Error() {
-		case "USER_ALREADY_REGISTERED_FOR_TICKET":
-			h.response.RespondError(c, http.StatusConflict, messages.ErrAlreadyRegistered)
-		case "TICKET_SOLD_OUT":
-			h.response.RespondError(c, http.StatusConflict, messages.ErrSoldOut)
+		switch {
+		case errors.Is(err, store.ErrAlreadyBooked):
+			h.response.RespondError(c, http.StatusConflict, "TICKET_ALREADY_BOOKED")
+		case errors.Is(err, store.ErrTicketSoldOut):
+			h.response.RespondError(c, http.StatusConflict, "TICKET_SOLD_OUT")
 		default:
 			h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
 		}

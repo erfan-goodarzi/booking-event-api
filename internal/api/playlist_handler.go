@@ -37,7 +37,7 @@ func NewPlaylistHandler(PlaylistStore store.PlaylistStore, logger *log.Logger, r
 // @Failure 500 {object} models.ErrorInternalServer
 // @Router /playlist [get]
 func (h *PlaylistHandler) GetAll(c *gin.Context) {
-	playlists, err := h.playlistStore.GetAll()
+	playlists, err := h.playlistStore.GetAllByUser(c.GetString("userId"))
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
@@ -65,14 +65,40 @@ func (h *PlaylistHandler) GetById(c *gin.Context) {
 		return
 	}
 
+	if !h.requireOwner(c, id) {
+		return
+	}
+
 	playlist, err := h.playlistStore.GetById(id)
 
 	if err != nil {
-		h.response.RespondError(c, http.StatusNotFound, err.Error())
+		if errors.Is(err, sql.ErrNoRows) {
+			h.response.RespondError(c, http.StatusNotFound, "PLAYLIST_NOT_FOUND")
+			return
+		}
+		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
 		return
 	}
 
 	h.response.RespondRetrievedSuccess(c, http.StatusOK, playlist)
+}
+
+func (h *PlaylistHandler) requireOwner(c *gin.Context, playlistID string) bool {
+	owner, err := h.playlistStore.GetOwner(playlistID)
+
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		h.response.RespondError(c, http.StatusNotFound, "PLAYLIST_NOT_FOUND")
+		return false
+	case err != nil:
+		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
+		return false
+	case owner != c.GetString("userId"):
+		h.response.RespondError(c, http.StatusForbidden, "ACCESS_DENIED")
+		return false
+	}
+
+	return true
 }
 
 // CreatePlaylist godoc
@@ -138,22 +164,20 @@ func (h *PlaylistHandler) Create(c *gin.Context) {
 // @Router /playlist/{id} [put]
 func (h *PlaylistHandler) Update(c *gin.Context) {
 	id, err := apiUtils.ParseID(c)
-	currentUserId := c.GetString("userId")
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
 		return
 	}
 
-	existingPlaylist, err := h.playlistStore.GetById(id)
-
-	if err != nil {
-		h.response.RespondError(c, http.StatusNotFound, "PLAYLIST_NOT_FOUND")
+	if !h.requireOwner(c, id) {
 		return
 	}
 
-	if existingPlaylist == nil {
-		h.response.RespondError(c, http.StatusNotFound, "PLAYLIST_NOT_FOUND")
+	existingPlaylist, err := h.playlistStore.GetById(id)
+
+	if err != nil {
+		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
 		return
 	}
 
@@ -170,18 +194,6 @@ func (h *PlaylistHandler) Update(c *gin.Context) {
 
 	if err != nil {
 		h.response.ValidationError(c, http.StatusUnprocessableEntity, "VALIDATION_FAILED", validation.FormatValidationErrors(err))
-		return
-	}
-
-	owner, err := h.playlistStore.GetOwner(id)
-
-	if errors.Is(err, sql.ErrNoRows) {
-		h.response.RespondError(c, http.StatusUnprocessableEntity, "PLAYLIST_NOT_EXIST")
-		return
-	}
-
-	if owner != currentUserId {
-		h.response.RespondError(c, http.StatusForbidden, "ACCESS_DENIED")
 		return
 	}
 
@@ -211,22 +223,13 @@ func (h *PlaylistHandler) Update(c *gin.Context) {
 // @Router /playlist/{id} [delete]
 func (h *PlaylistHandler) Delete(c *gin.Context) {
 	id, err := apiUtils.ParseID(c)
-	currentUserId := c.GetString("userId")
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
 		return
 	}
 
-	owner, err := h.playlistStore.GetOwner(id)
-
-	if errors.Is(err, sql.ErrNoRows) {
-		h.response.RespondError(c, http.StatusUnprocessableEntity, "PLAYLIST_NOT_EXIST")
-		return
-	}
-
-	if owner != currentUserId {
-		h.response.RespondError(c, http.StatusForbidden, "ACCESS_DENIED")
+	if !h.requireOwner(c, id) {
 		return
 	}
 
@@ -255,11 +258,21 @@ func (h *PlaylistHandler) Delete(c *gin.Context) {
 // @Failure 409 {object} models.BookingErrConflict
 // @Router /playlist/{playlistId}/events/{eventId} [post]
 func (h *PlaylistHandler) AddEvent(c *gin.Context) {
-	eventId, err := apiUtils.ParsParam(c, "eventId")
-	playlistId, err := apiUtils.ParsParam(c, "playlistId")
+	eventId, err := apiUtils.ParseParam(c, "eventId")
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
+		return
+	}
+
+	playlistId, err := apiUtils.ParseParam(c, "playlistId")
+
+	if err != nil {
+		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
+		return
+	}
+
+	if !h.requireOwner(c, playlistId) {
 		return
 	}
 
@@ -282,12 +295,11 @@ func (h *PlaylistHandler) AddEvent(c *gin.Context) {
 	err = h.playlistStore.AddEvent(playlistId, eventId, publicStatus.Public)
 
 	if err != nil {
-		switch err.Error() {
-		case "EVENT_ALREADY_IN_PLAYLIST":
-			h.response.RespondError(c, http.StatusConflict, messages.ErrAlreadyPlaylist)
-		default:
-			h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
+		if errors.Is(err, store.ErrEventAlreadyInPlaylist) {
+			h.response.RespondError(c, http.StatusConflict, "EVENT_ALREADY_IN_PLAYLIST")
+			return
 		}
+		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
 		return
 	}
 

@@ -68,6 +68,11 @@ func (h *TicketHandler) Create(c *gin.Context) {
 		return
 	}
 
+	if err != nil {
+		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
+		return
+	}
+
 	if eventOwner != currentUserId {
 		h.response.RespondError(c, http.StatusForbidden, "ACCESS_DENIED")
 		return

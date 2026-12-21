@@ -201,6 +201,11 @@ func (h *EventHandler) Update(c *gin.Context) {
 		return
 	}
 
+	if err != nil {
+		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
+		return
+	}
+
 	if eventOwner != currentUserId {
 		h.response.RespondError(c, http.StatusForbidden, "ACCESS_DENIED")
 		return
@@ -243,6 +248,11 @@ func (h *EventHandler) Delete(c *gin.Context) {
 
 	if errors.Is(err, sql.ErrNoRows) {
 		h.response.RespondError(c, http.StatusUnprocessableEntity, "EVENT_NOT_EXIST")
+		return
+	}
+
+	if err != nil {
+		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
 		return
 	}
 

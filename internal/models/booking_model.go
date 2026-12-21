@@ -29,6 +29,6 @@ type BookingResponse struct {
 }
 
 type BookingErrConflict struct {
-	Error   string `json:"error" example:"User already registered for the ticket"`
+	Error   string `json:"error" example:"TICKET_ALREADY_BOOKED"`
 	Message string `json:"message" example:"Conflict"`
 }

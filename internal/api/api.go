@@ -39,7 +39,7 @@ func NewApplication() (*Application, error) {
 
 	err = db.MigrateFs(pgDB, migrations.FS, ".")
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
 
 	logger := log.New(os.Stdout, "", log.Ldate|log.Ltime)

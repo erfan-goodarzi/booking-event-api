@@ -2,15 +2,13 @@ package store
 
 import (
 	"database/sql"
-	"errors"
 
 	"github.com/erfan-goodarzi/booking-event-api/internal/db"
 	"github.com/erfan-goodarzi/booking-event-api/internal/models"
-	"github.com/jackc/pgconn"
 )
 
 type PlaylistStore interface {
-	GetAll() ([]models.Playlist, error)
+	GetAllByUser(userID string) ([]models.Playlist, error)
 	GetById(id string) (*models.Playlist, error)
 	Create(p *models.Playlist) (*models.Playlist, error)
 	Update(*models.Playlist) (*models.Playlist, error)
@@ -27,15 +25,17 @@ func NewPostgresPlaylistStore(db db.DB) *PostgresPlaylistStore {
 	return &PostgresPlaylistStore{db: db}
 }
 
-func (pg *PostgresPlaylistStore) GetAll() ([]models.Playlist, error) {
+func (pg *PostgresPlaylistStore) GetAllByUser(userID string) ([]models.Playlist, error) {
 	var playlists []models.Playlist
 
 	query := `
 	SELECT id, user_id, name, color, created_at, updated_at
 	FROM playlists
+	WHERE user_id = $1
+	ORDER BY created_at
 	`
 
-	rows, err := pg.db.Query(query)
+	rows, err := pg.db.Query(query, userID)
 
 	if err != nil {
 		return nil, err
@@ -83,6 +83,10 @@ func (pg *PostgresPlaylistStore) GetById(id string) (*models.Playlist, error) {
 		&p.CreatedAt,
 		&p.UpdatedAt,
 	)
+
+	if err != nil {
+		return nil, err
+	}
 
 	query := `
   SELECT e.id,
@@ -163,9 +167,6 @@ func (pg *PostgresPlaylistStore) Update(p *models.Playlist) (*models.Playlist, e
 	err := pg.db.QueryRow(query, p.Name, p.Color, p.ID).Scan(&p.UpdatedAt)
 
 	if err != nil {
-		if err == sql.ErrNoRows {
-			return nil, sql.ErrNoRows
-		}
 		return nil, err
 	}
 
@@ -195,6 +196,10 @@ func (pg *PostgresPlaylistStore) Delete(id string) error {
 
 	res, err := stmt.Exec(id)
 
+	if err != nil {
+		return err
+	}
+
 	rowsAffected, err := res.RowsAffected()
 
 	if err != nil {
@@ -209,21 +214,16 @@ func (pg *PostgresPlaylistStore) Delete(id string) error {
 }
 
 func (pg *PostgresPlaylistStore) AddEvent(playlistID, eventID string, isPublic bool) error {
-	var p models.Playlist
-
 	query := `
-	INSERT INTO playlist_events(playlist_id, event_id, public) 
-	VALUES ($1, $2, $3) 
-	RETURNING created_at
+	INSERT INTO playlist_events(playlist_id, event_id, public)
+	VALUES ($1, $2, $3)
 	`
 
-	err := pg.db.QueryRow(query, playlistID, eventID, isPublic).Scan(&p.CreatedAt)
+	_, err := pg.db.Exec(query, playlistID, eventID, isPublic)
 
 	if err != nil {
-		if pgErr, ok := err.(*pgconn.PgError); ok {
-			if pgErr.Code == "23505" {
-				return errors.New("EVENT_ALREADY_IN_PLAYLIST")
-			}
+		if _, ok := uniqueViolation(err); ok {
+			return ErrEventAlreadyInPlaylist
 		}
 		return err
 	}

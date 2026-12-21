@@ -8,7 +8,6 @@ import (
 	"github.com/erfan-goodarzi/booking-event-api/internal/db"
 	"github.com/erfan-goodarzi/booking-event-api/internal/models"
 	"github.com/erfan-goodarzi/booking-event-api/pkg/apiUtils"
-	"github.com/jackc/pgconn"
 )
 
 type UserStore interface {
@@ -49,14 +48,12 @@ func (pg *PostgresUserStore) Create(u *models.User) error {
 	err = tx.QueryRow(query, u.Email, hashesPassword, u.Username).Scan(&u.ID)
 
 	if err != nil {
-		if pgErr, ok := err.(*pgconn.PgError); ok {
-			if pgErr.Code == "23505" {
-				switch pgErr.ConstraintName {
-				case "users_email_key":
-					return errors.New("EMAIL_ALREADY_EXISTS")
-				case "users_username_key":
-					return errors.New("USERNAME_ALREADY_EXISTS")
-				}
+		if constraint, ok := uniqueViolation(err); ok {
+			switch constraint {
+			case "users_email_key":
+				return ErrEmailTaken
+			case "users_username_key":
+				return ErrUsernameTaken
 			}
 		}
 		return err
@@ -79,13 +76,16 @@ func (pg *PostgresUserStore) ValidateCredential(u *models.User) error {
 	err := row.Scan(&u.ID, &password)
 
 	if err != nil {
-		return errors.New("INVALID_CREDENTIAL")
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrInvalidCredentials
+		}
+		return err
 	}
 
 	isValidPassword := apiUtils.CheckPassword(password, u.Password)
 
 	if !isValidPassword {
-		return errors.New("INVALID_CREDENTIAL")
+		return ErrInvalidCredentials
 	}
 	return nil
 }
@@ -123,8 +123,8 @@ func (pg *PostgresUserStore) GetByRefreshToken(token string) (*models.User, erro
 	err := row.Scan(&user.ID, &user.Email, &user.Username)
 
 	if err != nil {
-		if err == sql.ErrNoRows {
-			return nil, errors.New("INVALID_TOKEN")
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrRefreshTokenInvalid
 		}
 		return nil, err
 	}

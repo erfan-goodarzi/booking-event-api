@@ -1,10 +1,12 @@
 package api
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"time"
 
+	"github.com/erfan-goodarzi/booking-event-api/internal/config"
 	"github.com/erfan-goodarzi/booking-event-api/internal/messages"
 	"github.com/erfan-goodarzi/booking-event-api/internal/models"
 	"github.com/erfan-goodarzi/booking-event-api/internal/store"
@@ -34,7 +36,7 @@ func NewUserHandler(userStore store.UserStore, logger *log.Logger, response *API
 // @Accept json
 // @Produce json
 // @Param user body models.User true "User signup payload"
-// @Success 201 {object} models.User
+// @Success 201 {object} models.SignupResponse
 // @Failure 409 {object} models.ErrorConflict
 // @Failure 422 {object} models.ErrorValidation
 // @Failure 500 {object} models.ErrorInternalServer
@@ -58,10 +60,10 @@ func (h *UserHandler) Signup(c *gin.Context) {
 	err = h.user.Create(&user)
 
 	if err != nil {
-		switch err.Error() {
-		case "EMAIL_ALREADY_EXISTS":
+		switch {
+		case errors.Is(err, store.ErrEmailTaken):
 			h.response.RespondError(c, http.StatusConflict, "EMAIL_ALREADY_EXISTS")
-		case "USERNAME_ALREADY_EXISTS":
+		case errors.Is(err, store.ErrUsernameTaken):
 			h.response.RespondError(c, http.StatusConflict, "USERNAME_ALREADY_EXISTS")
 		default:
 			h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
@@ -69,7 +71,11 @@ func (h *UserHandler) Signup(c *gin.Context) {
 		return
 	}
 
-	h.response.RespondSuccess(c, http.StatusCreated, messages.Signup, user)
+	h.response.RespondSuccess(c, http.StatusCreated, messages.Signup, models.UserResponse{
+		ID:       user.ID,
+		Username: user.Username,
+		Email:    user.Email,
+	})
 }
 
 // Login godoc
@@ -103,18 +109,18 @@ func (h *UserHandler) Login(c *gin.Context) {
 	err = h.user.ValidateCredential(&user)
 
 	if err != nil {
-		if err.Error() == "INVALID_CREDENTIAL" {
-			h.response.RespondError(c, http.StatusNonAuthoritativeInfo, "UNAUTHORIZED")
+		if errors.Is(err, store.ErrInvalidCredentials) {
+			h.response.RespondError(c, http.StatusUnauthorized, "INVALID_CREDENTIALS")
 			return
 		}
 		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
 		return
 	}
 
-	tokens, err := apiUtils.GenerateToken(user.Email, user.ID)
+	tokens, err := apiUtils.GenerateToken(config.Load().JWTSecret, user.Email, user.ID)
 
 	if err != nil {
-		h.response.RespondError(c, http.StatusNonAuthoritativeInfo, "UNAUTHORIZED")
+		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
 		return
 	}
 
@@ -147,7 +153,11 @@ func (h *UserHandler) Refresh(c *gin.Context) {
 
 	user, err := h.user.GetByRefreshToken(refreshToken)
 	if err != nil {
-		h.response.RespondError(c, http.StatusUnauthorized, "INVALID_REFRESH_TOKEN")
+		if errors.Is(err, store.ErrRefreshTokenInvalid) {
+			h.response.RespondError(c, http.StatusUnauthorized, "INVALID_REFRESH_TOKEN")
+			return
+		}
+		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
 		return
 	}
 
@@ -157,7 +167,7 @@ func (h *UserHandler) Refresh(c *gin.Context) {
 		return
 	}
 
-	tokens, err := apiUtils.GenerateToken(user.Email, user.ID)
+	tokens, err := apiUtils.GenerateToken(config.Load().JWTSecret, user.Email, user.ID)
 	if err != nil {
 		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
 		return

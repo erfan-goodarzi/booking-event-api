@@ -63,11 +63,11 @@ func Open(cfg DatabaseConfig) (*sql.DB, error) {
 
 	db, err := sql.Open(driver, cfg.DSN)
 	if err != nil {
-		return nil, fmt.Errorf("could not open db: %w", err)
+		return nil, fmt.Errorf("open database: %w", err)
 	}
 
 	if err := db.Ping(); err != nil {
-		return nil, fmt.Errorf("db ping: %w", err)
+		return nil, fmt.Errorf("connect to database (is Postgres running?): %w", err)
 	}
 
 	return db, nil
@@ -81,7 +81,7 @@ func MigrateFs(db DB, migrationsFS fs.FS, dir string) error {
 
 	sqlDB, ok := db.(*sql.DB)
 	if !ok {
-		return fmt.Errorf("migrate: unsupported db type %T", db)
+		return fmt.Errorf("run migrations: need *sql.DB, got %T", db)
 	}
 
 	return Migrate(sqlDB, dir)
@@ -90,12 +90,12 @@ func MigrateFs(db DB, migrationsFS fs.FS, dir string) error {
 func Migrate(db *sql.DB, dir string) error {
 	err := goose.SetDialect(string(goose.DialectPostgres))
 	if err != nil {
-		return fmt.Errorf("migrate: %w", err)
+		return fmt.Errorf("set migration dialect: %w", err)
 	}
 
 	err = goose.Up(db, dir)
 	if err != nil {
-		return fmt.Errorf("goose up: %w", err)
+		return fmt.Errorf("run migrations: %w", err)
 	}
 
 	return nil

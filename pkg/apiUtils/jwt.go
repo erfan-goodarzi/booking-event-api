@@ -2,28 +2,28 @@ package apiUtils
 
 import (
 	"errors"
-	"os"
+	"fmt"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
 
-var secretKey = os.Getenv("SECRET_KEY")
+var ErrInvalidToken = errors.New("invalid access token")
 
 type TokenPair struct {
 	AccessToken  string
 	RefreshToken string
 }
 
-func GenerateToken(email string, userId string) (*TokenPair, error) {
+func GenerateToken(secret, email, userId string) (*TokenPair, error) {
 	accessToken := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"email":  email,
 		"userId": userId,
 		"exp":    time.Now().Add(time.Minute * 15).Unix(),
 	})
 
-	accessTokenStr, err := accessToken.SignedString([]byte(secretKey))
+	accessTokenStr, err := accessToken.SignedString([]byte(secret))
 	if err != nil {
 		return nil, err
 	}
@@ -36,32 +36,34 @@ func GenerateToken(email string, userId string) (*TokenPair, error) {
 	}, nil
 }
 
-func VerifyToken(token string) (string, error) {
+func VerifyToken(secret, token string) (string, error) {
 	parsedToken, err := jwt.Parse(token, func(token *jwt.Token) (interface{}, error) {
 		_, ok := token.Method.(*jwt.SigningMethodHMAC)
 		if !ok {
-			return nil, errors.New("Unexpected errors")
+			return nil, fmt.Errorf("unexpected signing method %q, want HMAC", token.Header["alg"])
 		}
-		return []byte(secretKey), nil
+		return []byte(secret), nil
 	})
 
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %w", ErrInvalidToken, err)
 	}
 
-	isValidToken := parsedToken.Valid
-
-	if !isValidToken {
-		return "nil", errors.New("Invalid token")
+	if !parsedToken.Valid {
+		return "", ErrInvalidToken
 	}
 
 	claims, ok := parsedToken.Claims.(jwt.MapClaims)
 
 	if !ok {
-		return "", errors.New("Invalid token")
+		return "", fmt.Errorf("%w: claims have an unexpected type", ErrInvalidToken)
 	}
 
-	userId := claims["userId"].(string)
+	userId, ok := claims["userId"].(string)
+
+	if !ok {
+		return "", fmt.Errorf("%w: userId claim is missing or is not a string", ErrInvalidToken)
+	}
 
 	return userId, nil
 }

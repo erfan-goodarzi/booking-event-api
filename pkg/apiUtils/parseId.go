@@ -1,26 +1,20 @@
 package apiUtils
 
 import (
-	"errors"
+	"fmt"
 
 	"github.com/gin-gonic/gin"
 )
 
 func ParseID(c *gin.Context) (string, error) {
-	idParams := c.Param("id")
-
-	if idParams == "" {
-		return "", errors.New("Invalid id")
-	}
-
-	return idParams, nil
+	return ParseParam(c, "id")
 }
 
-func ParsParam(c *gin.Context, name string) (string, error) {
+func ParseParam(c *gin.Context, name string) (string, error) {
 	param := c.Param(name)
 
 	if param == "" {
-		return "", errors.New("Invalid" + name)
+		return "", fmt.Errorf("path parameter %q is missing", name)
 	}
 
 	return param, nil

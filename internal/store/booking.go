@@ -6,7 +6,6 @@ import (
 
 	"github.com/erfan-goodarzi/booking-event-api/internal/db"
 	"github.com/erfan-goodarzi/booking-event-api/internal/models"
-	"github.com/jackc/pgconn"
 )
 
 type BookingStore interface {
@@ -42,7 +41,7 @@ func (pg *PostgresBookingStore) Create(ticketId string, b *models.Booking) (*mod
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, errors.New("TICKET_SOLD_OUT")
+			return nil, ErrTicketSoldOut
 		}
 		return nil, err
 	}
@@ -59,10 +58,8 @@ func (pg *PostgresBookingStore) Create(ticketId string, b *models.Booking) (*mod
 	)
 
 	if err != nil {
-		if pgErr, ok := err.(*pgconn.PgError); ok {
-			if pgErr.Code == "23505" {
-				return nil, errors.New("USER_ALREADY_REGISTERED_FOR_TICKET")
-			}
+		if _, ok := uniqueViolation(err); ok {
+			return nil, ErrAlreadyBooked
 		}
 		return nil, err
 	}
@@ -90,9 +87,6 @@ func (pg *PostgresBookingStore) UpdateStatus(id string, b *models.Booking) (*mod
 	)
 
 	if err != nil {
-		if err == sql.ErrNoRows {
-			return nil, sql.ErrNoRows
-		}
 		return nil, err
 	}
 

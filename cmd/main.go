@@ -26,7 +26,7 @@ func main() {
 
 	app, err := api.NewApplication()
 	if err != nil {
-		panic(err)
+		log.Fatalf("start application: %v", err)
 	}
 	defer app.DB.Close()
 
@@ -42,6 +42,6 @@ func main() {
 
 	log.Printf("starting on port %d", port)
 	if err := server.ListenAndServe(); err != nil {
-		log.Fatal(err)
+		log.Fatalf("http server stopped: %v", err)
 	}
 }
