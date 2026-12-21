@@ -9,6 +9,7 @@ import (
 	"github.com/erfan-goodarzi/booking-event-api/internal/db"
 	"github.com/erfan-goodarzi/booking-event-api/internal/store"
 	"github.com/erfan-goodarzi/booking-event-api/migrations"
+	"github.com/erfan-goodarzi/booking-event-api/pkg/validation"
 	"github.com/gin-gonic/gin"
 )
 
@@ -21,7 +22,9 @@ type Handler struct {
 }
 
 type Application struct {
+	Config   *config.Config
 	Logger   *log.Logger
+	Response *APIResponse
 	Handlers *Handler
 	DB       db.DB
 }
@@ -44,6 +47,7 @@ func NewApplication() (*Application, error) {
 
 	logger := log.New(os.Stdout, "", log.Ldate|log.Ltime)
 	apiResponse := &APIResponse{}
+	validate := validation.New()
 
 	eventStore := store.NewPostgresEventStore(pgDB)
 	userStore := store.NewPostgresUserStore(pgDB)
@@ -51,11 +55,11 @@ func NewApplication() (*Application, error) {
 	bookingStore := store.NewPostgresBookingStore(pgDB)
 	playlistStore := store.NewPostgresPlaylistStore(pgDB)
 
-	eventHandler := NewEventHandler(eventStore, logger, apiResponse)
-	userHandler := NewUserHandler(userStore, logger, apiResponse)
-	ticketHandler := NewTicketHandler(ticketStore, eventStore, logger, apiResponse)
-	bookingHandler := NewBookingHandler(bookingStore, eventStore, logger, apiResponse)
-	playlistHandler := NewPlaylistHandler(playlistStore, logger, apiResponse)
+	eventHandler := NewEventHandler(eventStore, validate, logger, apiResponse)
+	userHandler := NewUserHandler(userStore, cfg.JWTSecret, validate, logger, apiResponse)
+	ticketHandler := NewTicketHandler(ticketStore, eventStore, validate, logger, apiResponse)
+	bookingHandler := NewBookingHandler(bookingStore, eventStore, validate, logger, apiResponse)
+	playlistHandler := NewPlaylistHandler(playlistStore, validate, logger, apiResponse)
 
 	handlers := &Handler{
 		Event:    eventHandler,
@@ -66,7 +70,9 @@ func NewApplication() (*Application, error) {
 	}
 
 	app := &Application{
+		Config:   cfg,
 		Logger:   logger,
+		Response: apiResponse,
 		Handlers: handlers,
 		DB:       pgDB,
 	}

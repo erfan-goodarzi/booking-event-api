@@ -12,13 +12,13 @@ import (
 func RegisterRoutes(app *api.Application) *gin.Engine {
 	r := gin.Default()
 	protectedRoute := r.Group("/")
-	protectedRoute.Use(middlewares.Authenticate)
+	protectedRoute.Use(middlewares.Authenticate(app.Config.JWTSecret, app.Response))
 
 	// EVENTS
 	events := r.Group("/events")
 	{
 		events.GET("", app.Handlers.Event.GetAll)
-		events.GET("/:id", app.Handlers.Event.GetById)
+		events.GET("/:id", app.Handlers.Event.GetByID)
 	}
 
 	protectedEvents := protectedRoute.Group("/events")
@@ -36,7 +36,7 @@ func RegisterRoutes(app *api.Application) *gin.Engine {
 	{
 		playlist.POST("", app.Handlers.Playlist.Create)
 		playlist.GET("", app.Handlers.Playlist.GetAll)
-		playlist.GET("/:id", app.Handlers.Playlist.GetById)
+		playlist.GET("/:id", app.Handlers.Playlist.GetByID)
 		playlist.PUT("/:id", app.Handlers.Playlist.Update)
 		playlist.DELETE("/:id", app.Handlers.Playlist.Delete)
 		playlist.POST("/:playlistId/events/:eventId", app.Handlers.Playlist.AddEvent)

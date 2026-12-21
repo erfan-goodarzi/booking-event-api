@@ -1047,6 +1047,7 @@
                 },
                 "duration": {
                     "type": "integer",
+                    "minimum": 0,
                     "example": 60
                 },
                 "location": {
@@ -1274,7 +1275,7 @@
             "properties": {
                 "message": {
                     "type": "string",
-                    "example": "Event deleted successfully"
+                    "example": "event deleted successfully"
                 }
             }
         },
@@ -1377,6 +1378,7 @@
                 },
                 "duration": {
                     "type": "integer",
+                    "minimum": 0,
                     "example": 60
                 },
                 "location": {
@@ -1446,7 +1448,7 @@
             "properties": {
                 "message": {
                     "type": "string",
-                    "example": "Playlist deleted successfully"
+                    "example": "playlist deleted successfully"
                 }
             }
         },
@@ -1455,7 +1457,7 @@
             "properties": {
                 "message": {
                     "type": "string",
-                    "example": "Event added to playlist successfully"
+                    "example": "event added to playlist successfully"
                 }
             }
         },

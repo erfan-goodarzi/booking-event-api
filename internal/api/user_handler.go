@@ -6,26 +6,30 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/erfan-goodarzi/booking-event-api/internal/config"
 	"github.com/erfan-goodarzi/booking-event-api/internal/messages"
 	"github.com/erfan-goodarzi/booking-event-api/internal/models"
 	"github.com/erfan-goodarzi/booking-event-api/internal/store"
-	"github.com/erfan-goodarzi/booking-event-api/pkg/apiUtils"
+	"github.com/erfan-goodarzi/booking-event-api/pkg/auth"
 	"github.com/erfan-goodarzi/booking-event-api/pkg/validation"
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
 
 type UserHandler struct {
-	user     store.UserStore
-	logger   *log.Logger
-	response *APIResponse
+	user      store.UserStore
+	jwtSecret string
+	validate  *validator.Validate
+	logger    *log.Logger
+	response  *APIResponse
 }
 
-func NewUserHandler(userStore store.UserStore, logger *log.Logger, response *APIResponse) *UserHandler {
+func NewUserHandler(user store.UserStore, jwtSecret string, validate *validator.Validate, logger *log.Logger, response *APIResponse) *UserHandler {
 	return &UserHandler{
-		userStore,
-		logger,
-		response,
+		user:      user,
+		jwtSecret: jwtSecret,
+		validate:  validate,
+		logger:    logger,
+		response:  response,
 	}
 }
 
@@ -50,7 +54,7 @@ func (h *UserHandler) Signup(c *gin.Context) {
 		return
 	}
 
-	err = validation.Validate.Struct(user)
+	err = h.validate.Struct(user)
 
 	if err != nil {
 		h.response.ValidationError(c, http.StatusUnprocessableEntity, "VALIDATION_FAILED", validation.FormatValidationErrors(err))
@@ -71,7 +75,7 @@ func (h *UserHandler) Signup(c *gin.Context) {
 		return
 	}
 
-	h.response.RespondSuccess(c, http.StatusCreated, messages.Signup, models.UserResponse{
+	h.response.RespondSuccess(c, http.StatusCreated, messages.SignupSuccess, models.UserResponse{
 		ID:       user.ID,
 		Username: user.Username,
 		Email:    user.Email,
@@ -99,7 +103,7 @@ func (h *UserHandler) Login(c *gin.Context) {
 		return
 	}
 
-	err = validation.Validate.Struct(user)
+	err = h.validate.Struct(user)
 
 	if err != nil {
 		h.response.ValidationError(c, http.StatusUnprocessableEntity, "VALIDATION_FAILED", validation.FormatValidationErrors(err))
@@ -117,7 +121,7 @@ func (h *UserHandler) Login(c *gin.Context) {
 		return
 	}
 
-	tokens, err := apiUtils.GenerateToken(config.Load().JWTSecret, user.Email, user.ID)
+	tokens, err := auth.GenerateToken(h.jwtSecret, user.Email, user.ID)
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
@@ -132,7 +136,7 @@ func (h *UserHandler) Login(c *gin.Context) {
 
 	c.SetCookie("refresh_token", tokens.RefreshToken, 7*24*60*60, "/", "", false, true)
 
-	h.response.RespondLogin(c, http.StatusOK, messages.Login, tokens.AccessToken)
+	h.response.RespondLogin(c, http.StatusOK, messages.LoginSuccess, tokens.AccessToken)
 }
 
 // Refresh godoc
@@ -167,7 +171,7 @@ func (h *UserHandler) Refresh(c *gin.Context) {
 		return
 	}
 
-	tokens, err := apiUtils.GenerateToken(config.Load().JWTSecret, user.Email, user.ID)
+	tokens, err := auth.GenerateToken(h.jwtSecret, user.Email, user.ID)
 	if err != nil {
 		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
 		return
@@ -180,7 +184,7 @@ func (h *UserHandler) Refresh(c *gin.Context) {
 	}
 
 	c.SetCookie("refresh_token", tokens.RefreshToken, 7*24*60*60, "/", "", false, true)
-	h.response.RespondLogin(c, http.StatusOK, messages.Refresh, tokens.AccessToken)
+	h.response.RespondLogin(c, http.StatusOK, messages.RefreshSuccess, tokens.AccessToken)
 }
 
 // Logout godoc
@@ -206,5 +210,5 @@ func (h *UserHandler) Logout(c *gin.Context) {
 	}
 
 	c.SetCookie("refresh_token", "", -1, "/", "", true, true)
-	h.response.RespondSuccess(c, http.StatusOK, messages.Logout)
+	h.response.RespondSuccess(c, http.StatusOK, messages.LogoutSuccess)
 }

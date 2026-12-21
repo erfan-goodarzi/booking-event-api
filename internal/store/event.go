@@ -11,11 +11,11 @@ import (
 
 type EventStore interface {
 	GetAll(filter models.EventFilter) ([]models.Event, error)
-	GetById(id string) (*models.Event, error)
+	GetByID(id string) (*models.Event, error)
 	Create(*models.Event) (*models.Event, error)
 	Update(*models.Event) (*models.Event, error)
 	Delete(id string) error
-	GetOwner(eventId string) (string, error)
+	GetOwner(eventID string) (string, error)
 }
 
 type PostgresEventStore struct {
@@ -92,7 +92,7 @@ func (pg *PostgresEventStore) GetAll(filter models.EventFilter) ([]models.Event,
 			&e.Description,
 			&e.Location,
 			&e.DateTime,
-			&e.UserId,
+			&e.UserID,
 			&e.Duration,
 			&e.Version,
 			&e.CreatedAt,
@@ -138,14 +138,14 @@ func (pg *PostgresEventStore) GetAll(filter models.EventFilter) ([]models.Event,
 		var t models.Ticket
 
 		err := hRow.Scan(
-			&t.ID, &t.UserId, &t.EventId, &t.Type, &t.Price, &t.Quantity, &t.CreatedAt, &t.UpdatedAt,
+			&t.ID, &t.UserID, &t.EventID, &t.Type, &t.Price, &t.Quantity, &t.CreatedAt, &t.UpdatedAt,
 		)
 
 		if err != nil {
 			return nil, err
 		}
 
-		if event, exists := eventsMap[t.EventId]; exists {
+		if event, exists := eventsMap[t.EventID]; exists {
 			event.Tickets = append(event.Tickets, t)
 		}
 	}
@@ -162,7 +162,7 @@ func (pg *PostgresEventStore) GetAll(filter models.EventFilter) ([]models.Event,
 	return events, nil
 }
 
-func (pg *PostgresEventStore) GetById(id string) (*models.Event, error) {
+func (pg *PostgresEventStore) GetByID(id string) (*models.Event, error) {
 	var event models.Event
 
 	query := `
@@ -193,7 +193,7 @@ func (pg *PostgresEventStore) GetById(id string) (*models.Event, error) {
 		&event.Description,
 		&event.Location,
 		&event.DateTime,
-		&event.UserId,
+		&event.UserID,
 		&event.Duration,
 		&event.Version,
 		&event.CreatedAt,
@@ -231,7 +231,7 @@ func (pg *PostgresEventStore) GetById(id string) (*models.Event, error) {
 		var t models.Ticket
 
 		err := tRows.Scan(
-			&t.ID, &t.UserId, &t.EventId, &t.Type, &t.Price, &t.Quantity, &t.CreatedAt, &t.UpdatedAt,
+			&t.ID, &t.UserID, &t.EventID, &t.Type, &t.Price, &t.Quantity, &t.CreatedAt, &t.UpdatedAt,
 		)
 
 		if err != nil {
@@ -261,7 +261,7 @@ func (pg *PostgresEventStore) Create(e *models.Event) (*models.Event, error) {
 	VALUES ($1, $2, $3, $4, $5, $6)
 	RETURNING id, created_at, updated_at`
 
-	err = tx.QueryRow(query, e.Title, e.Description, e.Location, e.DateTime, e.UserId, e.Duration).Scan(&e.ID, &e.CreatedAt, &e.UpdatedAt)
+	err = tx.QueryRow(query, e.Title, e.Description, e.Location, e.DateTime, e.UserID, e.Duration).Scan(&e.ID, &e.CreatedAt, &e.UpdatedAt)
 
 	if err != nil {
 		return nil, err
@@ -352,7 +352,7 @@ func (pg *PostgresEventStore) Delete(id string) error {
 	return nil
 }
 
-func (pg *PostgresEventStore) GetOwner(eventId string) (string, error) {
+func (pg *PostgresEventStore) GetOwner(eventID string) (string, error) {
 	var userID string
 
 	query := `
@@ -361,7 +361,7 @@ func (pg *PostgresEventStore) GetOwner(eventId string) (string, error) {
   WHERE id = $1
   `
 
-	err := pg.db.QueryRow(query, eventId).Scan(&userID)
+	err := pg.db.QueryRow(query, eventID).Scan(&userID)
 	if err != nil {
 		return "", err
 	}

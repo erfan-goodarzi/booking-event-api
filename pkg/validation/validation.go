@@ -6,10 +6,8 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
-var Validate *validator.Validate
-
-func init() {
-	Validate = validator.New(validator.WithRequiredStructEnabled())
+func New() *validator.Validate {
+	return validator.New(validator.WithRequiredStructEnabled())
 }
 
 func FormatValidationErrors(err error) map[string]string {

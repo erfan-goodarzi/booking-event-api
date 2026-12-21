@@ -1053,6 +1053,7 @@ const docTemplate = `{
                 },
                 "duration": {
                     "type": "integer",
+                    "minimum": 0,
                     "example": 60
                 },
                 "location": {
@@ -1280,7 +1281,7 @@ const docTemplate = `{
             "properties": {
                 "message": {
                     "type": "string",
-                    "example": "Event deleted successfully"
+                    "example": "event deleted successfully"
                 }
             }
         },
@@ -1383,6 +1384,7 @@ const docTemplate = `{
                 },
                 "duration": {
                     "type": "integer",
+                    "minimum": 0,
                     "example": 60
                 },
                 "location": {
@@ -1452,7 +1454,7 @@ const docTemplate = `{
             "properties": {
                 "message": {
                     "type": "string",
-                    "example": "Playlist deleted successfully"
+                    "example": "playlist deleted successfully"
                 }
             }
         },
@@ -1461,7 +1463,7 @@ const docTemplate = `{
             "properties": {
                 "message": {
                     "type": "string",
-                    "example": "Event added to playlist successfully"
+                    "example": "event added to playlist successfully"
                 }
             }
         },

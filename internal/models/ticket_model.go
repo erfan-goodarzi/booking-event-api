@@ -11,8 +11,8 @@ const (
 
 type Ticket struct {
 	ID        string     `json:"id" example:"e2f1c3a8-7d4b-11ec-90d6-0242ac120003"`
-	UserId    string     `json:"userId" db:"user_id" example:"u12345"`
-	EventId   string     `json:"eventId" db:"event_id" example:"e12345"`
+	UserID    string     `json:"userId" db:"user_id" example:"u12345"`
+	EventID   string     `json:"eventId" db:"event_id" example:"e12345"`
 	Type      TicketType `json:"type" example:"VIP"`
 	Price     float64    `json:"price" example:"99.99"`
 	Quantity  int        `json:"quantity" example:"2"`

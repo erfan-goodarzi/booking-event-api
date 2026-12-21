@@ -66,6 +66,7 @@ definitions:
         type: string
       duration:
         example: 60
+        minimum: 0
         type: integer
       location:
         example: Conference Room A
@@ -229,7 +230,7 @@ definitions:
   models.EventDeleteSuccess:
     properties:
       message:
-        example: Event deleted successfully
+        example: event deleted successfully
         type: string
     type: object
   models.EventListResponse:
@@ -299,6 +300,7 @@ definitions:
         type: string
       duration:
         example: 60
+        minimum: 0
         type: integer
       location:
         example: Room B
@@ -348,13 +350,13 @@ definitions:
   models.PlaylistDeleteSuccess:
     properties:
       message:
-        example: Playlist deleted successfully
+        example: playlist deleted successfully
         type: string
     type: object
   models.PlaylistEventSuccess:
     properties:
       message:
-        example: Event added to playlist successfully
+        example: event added to playlist successfully
         type: string
     type: object
   models.PlaylistListResponse:

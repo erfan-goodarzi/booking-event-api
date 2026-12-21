@@ -9,11 +9,11 @@ import (
 
 type PlaylistStore interface {
 	GetAllByUser(userID string) ([]models.Playlist, error)
-	GetById(id string) (*models.Playlist, error)
+	GetByID(id string) (*models.Playlist, error)
 	Create(p *models.Playlist) (*models.Playlist, error)
 	Update(*models.Playlist) (*models.Playlist, error)
 	Delete(id string) error
-	AddEvent(playlistId string, eventId string, isPublic bool) error
+	AddEvent(playlistID string, eventID string, isPublic bool) error
 	GetOwner(id string) (string, error)
 }
 
@@ -47,7 +47,7 @@ func (pg *PostgresPlaylistStore) GetAllByUser(userID string) ([]models.Playlist,
 
 		err := rows.Scan(
 			&p.ID,
-			&p.UserId,
+			&p.UserID,
 			&p.Name,
 			&p.Color,
 			&p.CreatedAt,
@@ -68,7 +68,7 @@ func (pg *PostgresPlaylistStore) GetAllByUser(userID string) ([]models.Playlist,
 	return playlists, nil
 }
 
-func (pg *PostgresPlaylistStore) GetById(id string) (*models.Playlist, error) {
+func (pg *PostgresPlaylistStore) GetByID(id string) (*models.Playlist, error) {
 	var p models.Playlist
 
 	err := pg.db.QueryRow(`
@@ -77,7 +77,7 @@ func (pg *PostgresPlaylistStore) GetById(id string) (*models.Playlist, error) {
     WHERE id = $1
 `, id).Scan(
 		&p.ID,
-		&p.UserId,
+		&p.UserID,
 		&p.Name,
 		&p.Color,
 		&p.CreatedAt,
@@ -120,7 +120,7 @@ func (pg *PostgresPlaylistStore) GetById(id string) (*models.Playlist, error) {
 			&e.Description,
 			&e.Location,
 			&e.DateTime,
-			&e.UserId,
+			&e.UserID,
 			&e.Duration,
 			&e.Version,
 			&e.CreatedAt,
@@ -148,7 +148,7 @@ func (pg *PostgresPlaylistStore) Create(p *models.Playlist) (*models.Playlist, e
 	RETURNING id, created_at, updated_at
   `
 
-	err := pg.db.QueryRow(query, p.UserId, p.Name, p.Color).Scan(&p.ID, &p.CreatedAt, &p.UpdatedAt)
+	err := pg.db.QueryRow(query, p.UserID, p.Name, p.Color).Scan(&p.ID, &p.CreatedAt, &p.UpdatedAt)
 
 	if err != nil {
 		return nil, err
@@ -231,7 +231,7 @@ func (pg *PostgresPlaylistStore) AddEvent(playlistID, eventID string, isPublic b
 	return nil
 }
 
-func (pg *PostgresPlaylistStore) GetOwner(playlistId string) (string, error) {
+func (pg *PostgresPlaylistStore) GetOwner(playlistID string) (string, error) {
 	var userID string
 
 	query := `
@@ -240,7 +240,7 @@ func (pg *PostgresPlaylistStore) GetOwner(playlistId string) (string, error) {
   WHERE id = $1
   `
 
-	err := pg.db.QueryRow(query, playlistId).Scan(&userID)
+	err := pg.db.QueryRow(query, playlistID).Scan(&userID)
 	if err != nil {
 		return "", err
 	}

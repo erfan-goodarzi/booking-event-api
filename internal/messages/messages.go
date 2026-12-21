@@ -1,18 +1,21 @@
 package messages
 
 const (
-	CreateEventSuccess     = "Event created successfully"
-	UpdateEventSuccess     = "Event updated successfully"
-	DeletesEventSuccess    = "Event deleted successfully"
-	Signup                 = "user registered successfully"
-	Login                  = "user logged in successfully"
-	Refresh                = "token refreshed successfully"
-	Logout                 = "user logged out successfully"
-	CreateTicketSuccess    = "Ticket created successfully"
-	RegisterSuccess        = "Ticket booked successfully"
-	RegisterStatusSuccess  = "Registration status updated successfully"
-	CreatePlaylistSuccess  = "Playlist created successfully"
-	UpdatePlaylistSuccess  = "Playlist updated successfully"
-	DeletesPlaylistSuccess = "Playlist deleted successfully"
-	PlaylistEventSuccess   = "Event added to playlist successfully"
+	SignupSuccess  = "user registered successfully"
+	LoginSuccess   = "user logged in successfully"
+	RefreshSuccess = "token refreshed successfully"
+	LogoutSuccess  = "user logged out successfully"
+
+	CreateEventSuccess = "event created successfully"
+	UpdateEventSuccess = "event updated successfully"
+	DeleteEventSuccess = "event deleted successfully"
+
+	CreateTicketSuccess  = "ticket created successfully"
+	BookingSuccess       = "ticket booked successfully"
+	BookingStatusSuccess = "booking status updated successfully"
+
+	CreatePlaylistSuccess = "playlist created successfully"
+	UpdatePlaylistSuccess = "playlist updated successfully"
+	DeletePlaylistSuccess = "playlist deleted successfully"
+	PlaylistEventSuccess  = "event added to playlist successfully"
 )

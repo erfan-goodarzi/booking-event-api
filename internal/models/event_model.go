@@ -10,7 +10,7 @@ type Event struct {
 	Description string    `json:"description" example:"Quarterly planning meeting"`
 	Location    string    `json:"location" example:"Conference Room A"`
 	DateTime    time.Time `json:"dateTime" db:"date_time" swaggertype:"string" format:"date-time" example:"2026-06-07T15:04:05Z"`
-	UserId      string    `json:"userId" db:"user_id" example:"u12345"`
+	UserID      string    `json:"userId" db:"user_id" example:"u12345"`
 	Tickets     []Ticket  `json:"tickets"`
 	Host        Host      `json:"host"`
 	TicketCount int       `json:"ticketCount,omitempty"`
@@ -50,7 +50,7 @@ type EventFilter struct {
 }
 
 type EventDeleteSuccess struct {
-	Message string `json:"message" example:"Event deleted successfully"`
+	Message string `json:"message" example:"event deleted successfully"`
 }
 
 type EventResponse struct {

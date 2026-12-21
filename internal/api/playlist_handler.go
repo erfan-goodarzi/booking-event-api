@@ -9,22 +9,25 @@ import (
 	"github.com/erfan-goodarzi/booking-event-api/internal/messages"
 	"github.com/erfan-goodarzi/booking-event-api/internal/models"
 	"github.com/erfan-goodarzi/booking-event-api/internal/store"
-	"github.com/erfan-goodarzi/booking-event-api/pkg/apiUtils"
+	"github.com/erfan-goodarzi/booking-event-api/pkg/params"
 	"github.com/erfan-goodarzi/booking-event-api/pkg/validation"
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
 
 type PlaylistHandler struct {
 	playlistStore store.PlaylistStore
+	validate      *validator.Validate
 	logger        *log.Logger
 	response      *APIResponse
 }
 
-func NewPlaylistHandler(PlaylistStore store.PlaylistStore, logger *log.Logger, response *APIResponse) *PlaylistHandler {
+func NewPlaylistHandler(playlistStore store.PlaylistStore, validate *validator.Validate, logger *log.Logger, response *APIResponse) *PlaylistHandler {
 	return &PlaylistHandler{
-		PlaylistStore,
-		logger,
-		response,
+		playlistStore: playlistStore,
+		validate:      validate,
+		logger:        logger,
+		response:      response,
 	}
 }
 
@@ -57,8 +60,8 @@ func (h *PlaylistHandler) GetAll(c *gin.Context) {
 // @Failure 404 {object} models.ErrorNotFound
 // @Failure 500 {object} models.ErrorInternalServer
 // @Router /playlist/{id} [get]
-func (h *PlaylistHandler) GetById(c *gin.Context) {
-	id, err := apiUtils.ParseID(c)
+func (h *PlaylistHandler) GetByID(c *gin.Context) {
+	id, err := params.ParseID(c)
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
@@ -69,7 +72,7 @@ func (h *PlaylistHandler) GetById(c *gin.Context) {
 		return
 	}
 
-	playlist, err := h.playlistStore.GetById(id)
+	playlist, err := h.playlistStore.GetByID(id)
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -127,10 +130,10 @@ func (h *PlaylistHandler) Create(c *gin.Context) {
 	playlist := &models.Playlist{
 		Name:   payload.Name,
 		Color:  payload.Color,
-		UserId: c.GetString("userId"),
+		UserID: c.GetString("userId"),
 	}
 
-	err = validation.Validate.Struct(payload)
+	err = h.validate.Struct(payload)
 
 	if err != nil {
 		h.response.ValidationError(c, http.StatusUnprocessableEntity, "VALIDATION_FAILED", validation.FormatValidationErrors(err))
@@ -144,7 +147,7 @@ func (h *PlaylistHandler) Create(c *gin.Context) {
 		return
 	}
 
-	h.response.RespondSuccess(c, http.StatusCreated, messages.CreateTicketSuccess, createdPlaylist)
+	h.response.RespondSuccess(c, http.StatusCreated, messages.CreatePlaylistSuccess, createdPlaylist)
 }
 
 // Update godoc
@@ -163,7 +166,7 @@ func (h *PlaylistHandler) Create(c *gin.Context) {
 // @Failure 422 {object} models.ErrorBadRequest
 // @Router /playlist/{id} [put]
 func (h *PlaylistHandler) Update(c *gin.Context) {
-	id, err := apiUtils.ParseID(c)
+	id, err := params.ParseID(c)
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
@@ -174,7 +177,7 @@ func (h *PlaylistHandler) Update(c *gin.Context) {
 		return
 	}
 
-	existingPlaylist, err := h.playlistStore.GetById(id)
+	existingPlaylist, err := h.playlistStore.GetByID(id)
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
@@ -190,7 +193,7 @@ func (h *PlaylistHandler) Update(c *gin.Context) {
 		return
 	}
 
-	err = validation.Validate.Struct(partialPlaylist)
+	err = h.validate.Struct(partialPlaylist)
 
 	if err != nil {
 		h.response.ValidationError(c, http.StatusUnprocessableEntity, "VALIDATION_FAILED", validation.FormatValidationErrors(err))
@@ -222,7 +225,7 @@ func (h *PlaylistHandler) Update(c *gin.Context) {
 // @Failure 422 {object} models.ErrorBadRequest
 // @Router /playlist/{id} [delete]
 func (h *PlaylistHandler) Delete(c *gin.Context) {
-	id, err := apiUtils.ParseID(c)
+	id, err := params.ParseID(c)
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
@@ -240,7 +243,7 @@ func (h *PlaylistHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	h.response.RespondSuccess(c, http.StatusOK, messages.DeletesPlaylistSuccess)
+	h.response.RespondSuccess(c, http.StatusOK, messages.DeletePlaylistSuccess)
 }
 
 // AddEventToPlaylist godoc
@@ -258,21 +261,21 @@ func (h *PlaylistHandler) Delete(c *gin.Context) {
 // @Failure 409 {object} models.BookingErrConflict
 // @Router /playlist/{playlistId}/events/{eventId} [post]
 func (h *PlaylistHandler) AddEvent(c *gin.Context) {
-	eventId, err := apiUtils.ParseParam(c, "eventId")
+	eventID, err := params.ParseParam(c, "eventId")
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
 		return
 	}
 
-	playlistId, err := apiUtils.ParseParam(c, "playlistId")
+	playlistID, err := params.ParseParam(c, "playlistId")
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
 		return
 	}
 
-	if !h.requireOwner(c, playlistId) {
+	if !h.requireOwner(c, playlistID) {
 		return
 	}
 
@@ -285,14 +288,14 @@ func (h *PlaylistHandler) AddEvent(c *gin.Context) {
 		return
 	}
 
-	err = validation.Validate.Struct(publicStatus)
+	err = h.validate.Struct(publicStatus)
 
 	if err != nil {
 		h.response.ValidationError(c, http.StatusUnprocessableEntity, "VALIDATION_FAILED", validation.FormatValidationErrors(err))
 		return
 	}
 
-	err = h.playlistStore.AddEvent(playlistId, eventId, publicStatus.Public)
+	err = h.playlistStore.AddEvent(playlistID, eventID, publicStatus.Public)
 
 	if err != nil {
 		if errors.Is(err, store.ErrEventAlreadyInPlaylist) {

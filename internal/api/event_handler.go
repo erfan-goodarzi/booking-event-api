@@ -10,22 +10,25 @@ import (
 	"github.com/erfan-goodarzi/booking-event-api/internal/messages"
 	"github.com/erfan-goodarzi/booking-event-api/internal/models"
 	"github.com/erfan-goodarzi/booking-event-api/internal/store"
-	"github.com/erfan-goodarzi/booking-event-api/pkg/apiUtils"
+	"github.com/erfan-goodarzi/booking-event-api/pkg/params"
 	"github.com/erfan-goodarzi/booking-event-api/pkg/validation"
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
 
 type EventHandler struct {
 	eventStore store.EventStore
+	validate   *validator.Validate
 	logger     *log.Logger
 	response   *APIResponse
 }
 
-func NewEventHandler(eventStore store.EventStore, logger *log.Logger, response *APIResponse) *EventHandler {
+func NewEventHandler(eventStore store.EventStore, validate *validator.Validate, logger *log.Logger, response *APIResponse) *EventHandler {
 	return &EventHandler{
-		eventStore,
-		logger,
-		response,
+		eventStore: eventStore,
+		validate:   validate,
+		logger:     logger,
+		response:   response,
 	}
 }
 
@@ -77,15 +80,15 @@ func (h *EventHandler) GetAll(c *gin.Context) {
 // @Failure 404 {object} models.ErrorNotFound
 // @Failure 500 {object} models.ErrorInternalServer
 // @Router /events/{id} [get]
-func (h *EventHandler) GetById(c *gin.Context) {
-	id, err := apiUtils.ParseID(c)
+func (h *EventHandler) GetByID(c *gin.Context) {
+	id, err := params.ParseID(c)
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
 		return
 	}
 
-	event, err := h.eventStore.GetById(id)
+	event, err := h.eventStore.GetByID(id)
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "EVENT_NOT_FOUND")
@@ -117,7 +120,7 @@ func (h *EventHandler) Create(c *gin.Context) {
 		return
 	}
 
-	err = validation.Validate.Struct(payload)
+	err = h.validate.Struct(payload)
 
 	if err != nil {
 		h.response.ValidationError(c, http.StatusUnprocessableEntity, "VALIDATION_FAILED", validation.FormatValidationErrors(err))
@@ -129,7 +132,7 @@ func (h *EventHandler) Create(c *gin.Context) {
 		Description: payload.Description,
 		Location:    payload.Location,
 		DateTime:    payload.DateTime,
-		UserId:      c.GetString("userId"),
+		UserID:      c.GetString("userId"),
 		Duration:    payload.Duration,
 	}
 
@@ -158,15 +161,15 @@ func (h *EventHandler) Create(c *gin.Context) {
 // @Failure 422 {object} models.ErrorBadRequest
 // @Router /events/{id} [put]
 func (h *EventHandler) Update(c *gin.Context) {
-	id, err := apiUtils.ParseID(c)
-	currentUserId := c.GetString("userId")
+	id, err := params.ParseID(c)
+	currentUserID := c.GetString("userId")
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
 		return
 	}
 
-	existingEvent, err := h.eventStore.GetById(id)
+	existingEvent, err := h.eventStore.GetByID(id)
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "EVENT_NOT_FOUND")
@@ -187,7 +190,7 @@ func (h *EventHandler) Update(c *gin.Context) {
 		return
 	}
 
-	err = validation.Validate.Struct(partialEvent)
+	err = h.validate.Struct(partialEvent)
 
 	if err != nil {
 		h.response.ValidationError(c, http.StatusUnprocessableEntity, "VALIDATION_FAILED", validation.FormatValidationErrors(err))
@@ -206,7 +209,7 @@ func (h *EventHandler) Update(c *gin.Context) {
 		return
 	}
 
-	if eventOwner != currentUserId {
+	if eventOwner != currentUserID {
 		h.response.RespondError(c, http.StatusForbidden, "ACCESS_DENIED")
 		return
 	}
@@ -236,8 +239,8 @@ func (h *EventHandler) Update(c *gin.Context) {
 // @Failure 422 {object} models.ErrorBadRequest
 // @Router /events/{id} [delete]
 func (h *EventHandler) Delete(c *gin.Context) {
-	id, err := apiUtils.ParseID(c)
-	currentUserId := c.GetString("userId")
+	id, err := params.ParseID(c)
+	currentUserID := c.GetString("userId")
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
@@ -256,7 +259,7 @@ func (h *EventHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	if eventOwner != currentUserId {
+	if eventOwner != currentUserID {
 		h.response.RespondError(c, http.StatusForbidden, "ACCESS_DENIED")
 		return
 	}
@@ -268,5 +271,5 @@ func (h *EventHandler) Delete(c *gin.Context) {
 		return
 	}
 
-	h.response.RespondSuccess(c, http.StatusOK, messages.DeletesEventSuccess)
+	h.response.RespondSuccess(c, http.StatusOK, messages.DeleteEventSuccess)
 }

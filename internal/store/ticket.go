@@ -23,7 +23,7 @@ func (pg *PostgresTicketStore) Create(id string, t *models.Ticket) (*models.Tick
 	RETURNING id, created_at, updated_at
 	`
 
-	err := pg.db.QueryRow(query, t.UserId, id, t.Type, t.Price, t.Quantity).Scan(
+	err := pg.db.QueryRow(query, t.UserID, id, t.Type, t.Price, t.Quantity).Scan(
 		&t.ID,
 		&t.CreatedAt,
 		&t.UpdatedAt,

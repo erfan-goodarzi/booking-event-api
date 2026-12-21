@@ -1,4 +1,4 @@
-package apiUtils
+package auth
 
 import (
 	"errors"
@@ -16,10 +16,10 @@ type TokenPair struct {
 	RefreshToken string
 }
 
-func GenerateToken(secret, email, userId string) (*TokenPair, error) {
+func GenerateToken(secret, email, userID string) (*TokenPair, error) {
 	accessToken := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"email":  email,
-		"userId": userId,
+		"userId": userID,
 		"exp":    time.Now().Add(time.Minute * 15).Unix(),
 	})
 
@@ -59,11 +59,11 @@ func VerifyToken(secret, token string) (string, error) {
 		return "", fmt.Errorf("%w: claims have an unexpected type", ErrInvalidToken)
 	}
 
-	userId, ok := claims["userId"].(string)
+	userID, ok := claims["userId"].(string)
 
 	if !ok {
 		return "", fmt.Errorf("%w: userId claim is missing or is not a string", ErrInvalidToken)
 	}
 
-	return userId, nil
+	return userID, nil
 }

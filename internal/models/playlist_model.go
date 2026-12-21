@@ -4,7 +4,7 @@ import "time"
 
 type Playlist struct {
 	ID        string    `json:"id" example:"e2f1c3a8-7d4b-11ec-90d6-0242ac120003"`
-	UserId    string    `json:"userId" db:"user_id" example:"u12345"`
+	UserID    string    `json:"userId" db:"user_id" example:"u12345"`
 	Name      string    `json:"name" example:"listen later"`
 	Color     string    `json:"color" example:"red"`
 	CreatedAt time.Time `json:"created_at" db:"created_at" swaggertype:"string" format:"date-time" example:"2026-06-07T15:04:05Z"`
@@ -27,7 +27,7 @@ type PlaylistPublicStatus struct {
 }
 
 type PlaylistDeleteSuccess struct {
-	Message string `json:"message" example:"Playlist deleted successfully"`
+	Message string `json:"message" example:"playlist deleted successfully"`
 }
 
 type PlaylistResponse struct {
@@ -41,5 +41,5 @@ type PlaylistListResponse struct {
 }
 
 type PlaylistEventSuccess struct {
-	Message string `json:"message" example:"Event added to playlist successfully"`
+	Message string `json:"message" example:"event added to playlist successfully"`
 }

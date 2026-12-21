@@ -7,7 +7,7 @@ import (
 
 	"github.com/erfan-goodarzi/booking-event-api/internal/db"
 	"github.com/erfan-goodarzi/booking-event-api/internal/models"
-	"github.com/erfan-goodarzi/booking-event-api/pkg/apiUtils"
+	"github.com/erfan-goodarzi/booking-event-api/pkg/auth"
 )
 
 type UserStore interface {
@@ -40,7 +40,7 @@ func (pg *PostgresUserStore) Create(u *models.User) error {
 	RETURNING id
 	`
 
-	hashesPassword, err := apiUtils.HashPassword(u.Password)
+	hashesPassword, err := auth.HashPassword(u.Password)
 	if err != nil {
 		return err
 	}
@@ -82,7 +82,7 @@ func (pg *PostgresUserStore) ValidateCredential(u *models.User) error {
 		return err
 	}
 
-	isValidPassword := apiUtils.CheckPassword(password, u.Password)
+	isValidPassword := auth.CheckPassword(password, u.Password)
 
 	if !isValidPassword {
 		return ErrInvalidCredentials

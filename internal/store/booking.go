@@ -9,7 +9,7 @@ import (
 )
 
 type BookingStore interface {
-	Create(ticketId string, t *models.Booking) (*models.Booking, error)
+	Create(ticketID string, t *models.Booking) (*models.Booking, error)
 	UpdateStatus(id string, t *models.Booking) (*models.Booking, error)
 }
 
@@ -21,7 +21,7 @@ func NewPostgresBookingStore(db db.DB) *PostgresBookingStore {
 	return &PostgresBookingStore{db: db}
 }
 
-func (pg *PostgresBookingStore) Create(ticketId string, b *models.Booking) (*models.Booking, error) {
+func (pg *PostgresBookingStore) Create(ticketID string, b *models.Booking) (*models.Booking, error) {
 	tx, err := pg.db.Begin()
 
 	if err != nil {
@@ -37,7 +37,7 @@ func (pg *PostgresBookingStore) Create(ticketId string, b *models.Booking) (*mod
     WHERE id = $1
       AND quantity > 0
     RETURNING quantity
-`, ticketId).Scan(&remaining)
+`, ticketID).Scan(&remaining)
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -51,7 +51,7 @@ func (pg *PostgresBookingStore) Create(ticketId string, b *models.Booking) (*mod
 	RETURNING id, created_at, updated_at
 	`
 
-	err = tx.QueryRow(query, b.UserId, ticketId, b.Status).Scan(
+	err = tx.QueryRow(query, b.UserID, ticketID, b.Status).Scan(
 		&b.ID,
 		&b.CreatedAt,
 		&b.UpdatedAt,
@@ -82,8 +82,8 @@ func (pg *PostgresBookingStore) UpdateStatus(id string, b *models.Booking) (*mod
 	err := pg.db.QueryRow(query, b.Status, id).Scan(
 		&b.UpdatedAt,
 		&b.ID,
-		&b.UserId,
-		&b.TicketId,
+		&b.UserID,
+		&b.TicketID,
 	)
 
 	if err != nil {

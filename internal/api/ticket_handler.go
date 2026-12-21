@@ -9,24 +9,27 @@ import (
 	"github.com/erfan-goodarzi/booking-event-api/internal/messages"
 	"github.com/erfan-goodarzi/booking-event-api/internal/models"
 	"github.com/erfan-goodarzi/booking-event-api/internal/store"
-	"github.com/erfan-goodarzi/booking-event-api/pkg/apiUtils"
+	"github.com/erfan-goodarzi/booking-event-api/pkg/params"
 	"github.com/erfan-goodarzi/booking-event-api/pkg/validation"
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
 
 type TicketHandler struct {
 	ticketStore store.TicketStore
 	eventStore  store.EventStore
+	validate    *validator.Validate
 	logger      *log.Logger
 	response    *APIResponse
 }
 
-func NewTicketHandler(ticketStore store.TicketStore, eventStore store.EventStore, logger *log.Logger, response *APIResponse) *TicketHandler {
+func NewTicketHandler(ticketStore store.TicketStore, eventStore store.EventStore, validate *validator.Validate, logger *log.Logger, response *APIResponse) *TicketHandler {
 	return &TicketHandler{
-		ticketStore,
-		eventStore,
-		logger,
-		response,
+		ticketStore: ticketStore,
+		eventStore:  eventStore,
+		validate:    validate,
+		logger:      logger,
+		response:    response,
 	}
 }
 
@@ -46,8 +49,8 @@ func NewTicketHandler(ticketStore store.TicketStore, eventStore store.EventStore
 // @Router /events/{id}/tickets [post]
 func (h *TicketHandler) Create(c *gin.Context) {
 	var payload models.CreateTicketRequest
-	id, err := apiUtils.ParseID(c)
-	currentUserId := c.GetString("userId")
+	id, err := params.ParseID(c)
+	currentUserID := c.GetString("userId")
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
@@ -73,20 +76,20 @@ func (h *TicketHandler) Create(c *gin.Context) {
 		return
 	}
 
-	if eventOwner != currentUserId {
+	if eventOwner != currentUserID {
 		h.response.RespondError(c, http.StatusForbidden, "ACCESS_DENIED")
 		return
 	}
 
 	ticket := &models.Ticket{
-		EventId:  id,
+		EventID:  id,
 		Quantity: payload.Quantity,
 		Price:    payload.Price,
 		Type:     payload.Type,
-		UserId:   currentUserId,
+		UserID:   currentUserID,
 	}
 
-	err = validation.Validate.Struct(payload)
+	err = h.validate.Struct(payload)
 
 	if err != nil {
 		h.response.ValidationError(c, http.StatusUnprocessableEntity, "VALIDATION_FAILED", validation.FormatValidationErrors(err))

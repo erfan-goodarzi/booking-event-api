@@ -8,24 +8,27 @@ import (
 	"github.com/erfan-goodarzi/booking-event-api/internal/messages"
 	"github.com/erfan-goodarzi/booking-event-api/internal/models"
 	"github.com/erfan-goodarzi/booking-event-api/internal/store"
-	"github.com/erfan-goodarzi/booking-event-api/pkg/apiUtils"
+	"github.com/erfan-goodarzi/booking-event-api/pkg/params"
 	"github.com/erfan-goodarzi/booking-event-api/pkg/validation"
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 )
 
 type BookingHandler struct {
 	bookingStore store.BookingStore
 	eventStore   store.EventStore
+	validate     *validator.Validate
 	logger       *log.Logger
 	response     *APIResponse
 }
 
-func NewBookingHandler(bookingStore store.BookingStore, eventStore store.EventStore, logger *log.Logger, response *APIResponse) *BookingHandler {
+func NewBookingHandler(bookingStore store.BookingStore, eventStore store.EventStore, validate *validator.Validate, logger *log.Logger, response *APIResponse) *BookingHandler {
 	return &BookingHandler{
-		bookingStore,
-		eventStore,
-		logger,
-		response,
+		bookingStore: bookingStore,
+		eventStore:   eventStore,
+		validate:     validate,
+		logger:       logger,
+		response:     response,
 	}
 }
 
@@ -42,7 +45,7 @@ func NewBookingHandler(bookingStore store.BookingStore, eventStore store.EventSt
 // @Failure 409 {object} models.BookingErrConflict
 // @Router /events/tickets/{id}/register [post]
 func (h *BookingHandler) RegisterEvent(c *gin.Context) {
-	id, err := apiUtils.ParseID(c)
+	id, err := params.ParseID(c)
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
@@ -50,8 +53,8 @@ func (h *BookingHandler) RegisterEvent(c *gin.Context) {
 	}
 
 	booking := &models.Booking{
-		UserId:   c.GetString("userId"),
-		TicketId: id,
+		UserID:   c.GetString("userId"),
+		TicketID: id,
 		Status:   models.BookingStatusPending,
 	}
 
@@ -69,7 +72,7 @@ func (h *BookingHandler) RegisterEvent(c *gin.Context) {
 		return
 	}
 
-	h.response.RespondSuccess(c, http.StatusCreated, messages.RegisterSuccess, booking)
+	h.response.RespondSuccess(c, http.StatusCreated, messages.BookingSuccess, booking)
 }
 
 // UpdateRegistrationStatus godoc
@@ -85,7 +88,7 @@ func (h *BookingHandler) RegisterEvent(c *gin.Context) {
 // @Failure 500 {object} models.ErrorInternalServer
 // @Router /events/tickets/register/{id}/status [put]
 func (h *BookingHandler) UpdateRegistrationStatus(c *gin.Context) {
-	id, err := apiUtils.ParseID(c)
+	id, err := params.ParseID(c)
 
 	if err != nil {
 		h.response.RespondError(c, http.StatusNotFound, "ID_NOT_FOUND")
@@ -101,7 +104,7 @@ func (h *BookingHandler) UpdateRegistrationStatus(c *gin.Context) {
 		return
 	}
 
-	err = validation.Validate.Struct(partialBooking)
+	err = h.validate.Struct(partialBooking)
 
 	if err != nil {
 		h.response.ValidationError(c, http.StatusUnprocessableEntity, "VALIDATION_FAILED", validation.FormatValidationErrors(err))
@@ -119,5 +122,5 @@ func (h *BookingHandler) UpdateRegistrationStatus(c *gin.Context) {
 		return
 	}
 
-	h.response.RespondSuccess(c, http.StatusCreated, messages.RegisterStatusSuccess, booking)
+	h.response.RespondSuccess(c, http.StatusCreated, messages.BookingStatusSuccess, booking)
 }

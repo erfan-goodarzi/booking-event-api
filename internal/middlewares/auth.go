@@ -5,29 +5,28 @@ import (
 	"strings"
 
 	"github.com/erfan-goodarzi/booking-event-api/internal/api"
-	"github.com/erfan-goodarzi/booking-event-api/internal/config"
-	"github.com/erfan-goodarzi/booking-event-api/pkg/apiUtils"
+	"github.com/erfan-goodarzi/booking-event-api/pkg/auth"
 	"github.com/gin-gonic/gin"
 )
 
-var response api.APIResponse
+func Authenticate(jwtSecret string, response *api.APIResponse) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		header := c.GetHeader("Authorization")
+		token := strings.TrimPrefix(header, "Bearer ")
 
-func Authenticate(c *gin.Context) {
-	auth := c.GetHeader("Authorization")
-	token := strings.TrimPrefix(auth, "Bearer ")
+		if token == "" {
+			response.RespondAuthError(c, http.StatusUnauthorized, "UNAUTHORIZED")
+			return
+		}
 
-	if token == "" {
-		response.RespondAuthError(c, http.StatusUnauthorized, "UNAUTHORIZED")
-		return
+		id, err := auth.VerifyToken(jwtSecret, token)
+
+		if err != nil {
+			response.RespondAuthError(c, http.StatusUnauthorized, "UNAUTHORIZED")
+			return
+		}
+
+		c.Set("userId", id)
+		c.Next()
 	}
-
-	id, err := apiUtils.VerifyToken(config.Load().JWTSecret, token)
-
-	if err != nil {
-		response.RespondAuthError(c, http.StatusUnauthorized, "UNAUTHORIZED")
-		return
-	}
-
-	c.Set("userId", id)
-	c.Next()
 }
