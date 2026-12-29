@@ -23,6 +23,7 @@ func RegisterRoutes(app *api.Application) *gin.Engine {
 
 	protectedEvents := protectedRoute.Group("/events")
 	{
+		protectedEvents.GET("/registered", app.Handlers.Booking.GetRegisteredEvents)
 		protectedEvents.POST("", app.Handlers.Event.Create)
 		protectedEvents.DELETE("/:id", app.Handlers.Event.Delete)
 		protectedEvents.PUT("/:id", app.Handlers.Event.Update)

@@ -11,6 +11,7 @@ import (
 
 type EventStore interface {
 	GetAll(filter models.EventFilter) ([]models.Event, error)
+	GetRegisteredByUser(userID string) ([]models.Event, error)
 	GetByID(id string) (*models.Event, error)
 	Create(*models.Event) (*models.Event, error)
 	Update(*models.Event) (*models.Event, error)
@@ -157,6 +158,90 @@ func (pg *PostgresEventStore) GetAll(filter models.EventFilter) ([]models.Event,
 	events = make([]models.Event, 0, len(order))
 	for _, id := range order {
 		events = append(events, *eventsMap[id])
+	}
+
+	return events, nil
+}
+
+func (pg *PostgresEventStore) GetRegisteredByUser(userID string) ([]models.Event, error) {
+	query := `
+	SELECT
+		e.id, e.title, e.description, e.location,
+		e.date_time, e.user_id, e.duration, e.version,
+		e.created_at, e.updated_at,
+		u.id, u.username, u.email,
+		t.id, t.user_id, t.event_id, t.type, t.price, t.quantity,
+		t.created_at, t.updated_at,
+		b.id, b.user_id, b.ticket_id, b.status, b.created_at, b.updated_at
+	FROM bookings b
+	JOIN tickets t ON t.id = b.ticket_id
+	JOIN events e ON e.id = t.event_id
+	JOIN users u ON u.id = e.user_id
+	WHERE b.user_id = $1
+		AND b.status <> $2
+	ORDER BY e.date_time, e.id, b.created_at
+	`
+
+	rows, err := pg.db.Query(query, userID, models.BookingStatusCancelled)
+
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	events := make([]models.Event, 0)
+
+	for rows.Next() {
+		var e models.Event
+		var t models.Ticket
+		var b models.Booking
+
+		err := rows.Scan(
+			&e.ID,
+			&e.Title,
+			&e.Description,
+			&e.Location,
+			&e.DateTime,
+			&e.UserID,
+			&e.Duration,
+			&e.Version,
+			&e.CreatedAt,
+			&e.UpdatedAt,
+			&e.Host.ID,
+			&e.Host.Username,
+			&e.Host.Email,
+			&t.ID,
+			&t.UserID,
+			&t.EventID,
+			&t.Type,
+			&t.Price,
+			&t.Quantity,
+			&t.CreatedAt,
+			&t.UpdatedAt,
+			&b.ID,
+			&b.UserID,
+			&b.TicketID,
+			&b.Status,
+			&b.CreatedAt,
+			&b.UpdatedAt,
+		)
+
+		if err != nil {
+			return nil, err
+		}
+
+		t.Bookings = []models.Booking{b}
+
+		if len(events) == 0 || events[len(events)-1].ID != e.ID {
+			events = append(events, e)
+		}
+
+		last := &events[len(events)-1]
+		last.Tickets = append(last.Tickets, t)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 
 	return events, nil

@@ -811,6 +811,30 @@ paths:
       summary: Create a ticket
       tags:
       - Events
+  /events/registered:
+    get:
+      description: Get the events the authenticated user has registered for, with
+        their tickets and bookings (cancelled bookings are excluded)
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.EventListResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/models.ErrorUnauthorized'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/models.ErrorInternalServer'
+      security:
+      - BearerAuth: []
+      summary: Get registered events
+      tags:
+      - Events
   /events/tickets/{id}/register:
     post:
       consumes:

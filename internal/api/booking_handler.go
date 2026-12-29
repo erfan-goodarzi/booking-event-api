@@ -32,6 +32,27 @@ func NewBookingHandler(bookingStore store.BookingStore, eventStore store.EventSt
 	}
 }
 
+// GetRegisteredEvents godoc
+// @Summary Get registered events
+// @Description Get the events the authenticated user has registered for, with their tickets and bookings (cancelled bookings are excluded)
+// @Tags Events
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} models.EventListResponse
+// @Failure 401 {object} models.ErrorUnauthorized
+// @Failure 500 {object} models.ErrorInternalServer
+// @Router /events/registered [get]
+func (h *BookingHandler) GetRegisteredEvents(c *gin.Context) {
+	events, err := h.eventStore.GetRegisteredByUser(c.GetString("userId"))
+
+	if err != nil {
+		h.response.RespondError(c, http.StatusInternalServerError, "UNKNOWN_ERROR")
+		return
+	}
+
+	h.response.RespondRetrievedSuccess(c, http.StatusOK, events)
+}
+
 // RegisterEvent godoc
 // @Summary Book an event
 // @Description Book a new ticket
